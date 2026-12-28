@@ -23,6 +23,6 @@ test('quarter rosters stay separate and saved historical membership survives lat
   assert.deepEqual(membersForPeriod('2026-08-02', players, earlier, sessions).map(player => player.id), ['gdr016', 'gdr017']);
   assert.equal(membersForPeriod('2026-Q4', players, earlier, sessions).length, 14);
   // Until the next roster is added, the latest one keeps the draw usable.
-  assert.equal(membersForPeriod('2027-Q3', players, earlier, sessions).length, 16);
+  assert.equal(membersForPeriod('2027-Q3', players, earlier, sessions).length, 15);
   assert.deepEqual(membersForPeriod('2026-Q2', players, periods), []);
 });

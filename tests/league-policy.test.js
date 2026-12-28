@@ -30,10 +30,10 @@ function build(meetings, extra = {}) {
   return state;
 }
 
-test('first season roster: 8 and 8, and exactly the first-quarter members', () => {
-  assert.equal(A.length, 8); assert.equal(B.length, 8);
+test('first season roster: A 8 and B 7, and exactly the first-quarter members', () => {
+  assert.equal(A.length, 8); assert.equal(B.length, 7);
   assert.deepEqual(membersForPeriod('2027-Q1', players, periods).map(player => player.id).sort(), [...A, ...B].sort());
-  assert.equal(membersForPeriod('2027-S1', players, periods).length, 16);
+  assert.equal(membersForPeriod('2027-S1', players, periods).length, 15);
   assert.equal(players.find(player => player.id === 'gdr025').gender, 'female');
 });
 test('two-month seasons and the year are selectable periods', () => {
@@ -75,7 +75,7 @@ test('no attendance bar for three meetings, 30 percent of held meetings from the
   assert.equal(leagueStandings(two, recordsFrom(two), players, '2027-S1', { today: '2027-02-28' }).tables[0].find(row => row.id === A[0]).rank, null);
 });
 function fullSeason() {
-  return build(Array.from({ length: 9 }, () => [[...A, ...B], [[[A[0], A[1]], [A[6], A[7]], 6, 1], [[A[2], A[3]], [A[4], A[5]], 6, 5], [[B[0], B[1]], [B[6], B[7]], 6, 1], [[B[2], B[3]], [B[4], B[5]], 6, 5]]]));
+  return build(Array.from({ length: 9 }, () => [[...A, ...B], [[[A[0], A[1]], [A[6], A[7]], 6, 1], [[A[2], A[3]], [A[4], A[5]], 6, 5], [[B[0], B[1]], [B[5], B[6]], 6, 1], [[B[2], B[3]], [B[4], B[5]], 6, 5]]]));
 }
 test('season end swaps the bottom two of A with the top two of B from March', () => {
   const state = fullSeason();
@@ -139,8 +139,8 @@ test('call-ups: short A borrows the best B, short B borrows the lowest A, guests
   assert.throws(() => plan(empty, [...A, 'gdr015'], sunday(0)), /리그/);
 });
 test('after standings settle, call-ups follow the season rank', () => {
-  const state = build(Array.from({ length: 4 }, () => [[...A, ...B], [[[B[7], B[6]], [B[0], B[1]], 6, 0], [[B[7], B[5]], [B[2], B[3]], 6, 0], [[A[0], A[4]], [A[2], A[3]], 0, 6], [[A[1], A[5]], [A[6], A[2]], 3, 6]]]));
-  assert.deepEqual(Object.keys(plan(state, [...A.slice(1, 4), ...B], '2027-01-31').callups), [B[7]]);
+  const state = build(Array.from({ length: 4 }, () => [[...A, ...B], [[[B[6], B[5]], [B[0], B[1]], 6, 0], [[B[6], B[4]], [B[2], B[3]], 6, 0], [[A[0], A[4]], [A[2], A[3]], 0, 6], [[A[1], A[5]], [A[6], A[2]], 3, 6]]]));
+  assert.deepEqual(Object.keys(plan(state, [...A.slice(1, 4), ...B], '2027-01-31').callups), [B[6]]);
   assert.ok([A[0], A[4]].includes(Object.keys(plan(state, [...A, ...B.slice(0, 3)], '2027-01-31').callups)[0]));
 });
 test('challenge: three meetings, 65 percent, one A game, not two weeks running, not on a call-up day', () => {
