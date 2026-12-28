@@ -3,7 +3,7 @@
 import { MAX_ROUNDS } from './model.js';
 import { pairKey, recentPairingHistory } from './pairing-policy.js';
 
-const GAP_STEP = 0.08, GAP_COST = 110, EDGE_COST = 60;
+const GAP_STEP = 0.08, GAP_COST = 110, EDGE_COST = 60, SAME_FOUR_COST = 500;
 // Y and Z are uneven 3:1 courts. They count for nobody, so they appear only
 // when no other layout keeps everyone within one game of each other.
 const COURTS = { A: [4, 0], B: [0, 4], X: [2, 2], C: [3, 1], Y: [3, 1], Z: [1, 3] };
@@ -173,6 +173,7 @@ function search(ids, plan, { playing, strengths, lockedPairs, timingPreferences,
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const key = pairKey(ids[a], ids[b]); oldPartner[a * n + b] = history.partners[key] || 0; oldOpponent[a * n + b] = history.opponents[key] || 0; }
   const slots = matches.map(match => match.slots.map(id => index[id])), kindOf = ids.map(id => playing[id]), locked = ids.map(id => partnerOf[id] !== undefined ? index[partnerOf[id]] : -1);
   const partners = new Int16Array(n * n), opponents = new Int16Array(n * n), on = new Uint8Array(n * (rounds + 1));
+  const masks = new Int32Array(slots.length);
   const early = ids.map(id => timingPreferences[id] === 'early'), late = ids.map(id => timingPreferences[id] === 'late');
   let rests = 0, splitPairs = 0;
   const evaluate = () => {
@@ -180,6 +181,9 @@ function search(ids, plan, { playing, strengths, lockedPairs, timingPreferences,
     for (let m = 0; m < slots.length; m++) {
       const [a, b, c, d] = slots[m], round = matches[m].round;
       for (const id of slots[m]) on[id * (rounds + 1) + round] = 1;
+      // Meeting the same four again is worse than one break between games.
+      masks[m] = 1 << a | 1 << b | 1 << c | 1 << d;
+      for (let earlier = 0; earlier < m; earlier++) if (masks[earlier] === masks[m]) cost += SAME_FOUR_COST;
       const gap = Math.abs(value[a] + value[b] - value[c] - value[d]) / GAP_STEP; cost += 14 * gap * gap;
       for (const [x, y] of [[a, b], [c, d]]) {
         const key = x < y ? x * n + y : y * n + x;

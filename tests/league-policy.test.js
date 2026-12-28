@@ -243,3 +243,9 @@ test('games stay together: no two-round waits, and few people have more than one
   }
   assert.ok(split / people < 0.12, `${split}/${people}`);
 });
+test('the same four never play each other twice when both leagues have five or more', () => {
+  for (const rounds of [4, 5, 6]) for (let a = 5; a <= 8; a++) for (let b = 5; b <= 8; b++) {
+    const fours = Object.values(draw(empty, [...A.slice(0, a), ...B.slice(0, b)], sunday(0), rounds, {}, a * 7 + b).session.matchMap).map(match => [...match.teamA, ...match.teamB].sort().join());
+    assert.equal(new Set(fours).size, fours.length, `${a}:${b}:${rounds}`);
+  }
+});
