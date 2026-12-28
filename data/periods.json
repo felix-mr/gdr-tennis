@@ -1,4 +1,4 @@
 [
   {"id":"2026-Q4","label":"2026년 4분기","startsOn":"2026-10-01","endsBefore":"2027-01-01","memberIds":["gdr001","gdr002","gdr003","gdr004","gdr005","gdr006","gdr007","gdr008","gdr009","gdr010","gdr011","gdr012","gdr013","gdr014"]},
-  {"id":"2027-Q1","label":"2027년 1분기","startsOn":"2027-01-01","endsBefore":"2027-04-01","memberIds":["gdr001","gdr002","gdr003","gdr004","gdr005","gdr006","gdr007","gdr008","gdr009","gdr010","gdr011","gdr012","gdr013","gdr014","gdr018","gdr025"]}
+  {"id":"2027-Q1","label":"2027년 1분기","startsOn":"2027-01-01","endsBefore":"2027-04-01","memberIds":["gdr001","gdr002","gdr003","gdr004","gdr005","gdr007","gdr008","gdr009","gdr010","gdr011","gdr012","gdr013","gdr014","gdr018","gdr025"]}
 ]
