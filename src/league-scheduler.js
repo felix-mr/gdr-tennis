@@ -3,7 +3,7 @@
 import { MAX_ROUNDS } from './model.js';
 import { pairKey, recentPairingHistory } from './pairing-policy.js';
 
-const GAP_STEP = 0.08;
+const GAP_STEP = 0.08, GAP_COST = 110, EDGE_COST = 60;
 // Y and Z are uneven 3:1 courts. They count for nobody, so they appear only
 // when no other layout keeps everyone within one game of each other.
 const COURTS = { A: [4, 0], B: [0, 4], X: [2, 2], C: [3, 1], Y: [3, 1], Z: [1, 3] };
@@ -128,11 +128,20 @@ function planMixed(ids, rounds, courts, perDay, pairs, manual, random) {
 }
 function shuffle(list, random) { return list.map(value => ({ value, tie: random() })).sort((a, b) => a.tie - b.tie).map(item => item.value); }
 
+// A plays on the inner court (1) and B on the outer court (2) whenever only
+// one game of that league is on. Cross games take whichever court is left.
+function assignCourts(types, random) {
+  const side = type => ['A', 'C', 'Y'].includes(type) ? 1 : ['B', 'Z'].includes(type) ? 2 : 0;
+  if (types.length === 1) return [[types[0], side(types[0]) || 1]];
+  const [first, second] = shuffle(types, random), swap = side(first) === 2 ? side(second) !== 2 : side(second) === 1 && side(first) !== 1;
+  return swap ? [[second, 1], [first, 2]] : [[first, 1], [second, 2]];
+}
+
 function search(ids, plan, { playing, strengths, lockedPairs, timingPreferences, history, random, steps }) {
   const rounds = plan.types.length, left = { ...plan.quotas }, matches = [];
   // Full rounds need two courts; keep single-court rounds at the end.
-  plan.types.forEach((types, index) => shuffle(types, random).forEach((type, court) => {
-    matches.push({ round: index + 1, court: court + 1, type, kinds: KINDS[type], slots: [null, null, null, null] });
+  plan.types.forEach((types, index) => assignCourts(types, random).forEach(([type, court]) => {
+    matches.push({ round: index + 1, court, type, kinds: KINDS[type], slots: [null, null, null, null] });
   }));
   const partnerOf = Object.fromEntries(lockedPairs.flatMap(([a, b]) => [[a, b], [b, a]]));
   // Filling each round from the largest remaining quotas always succeeds when
@@ -188,11 +197,20 @@ function search(ids, plan, { playing, strengths, lockedPairs, timingPreferences,
     for (let id = 0; id < n; id++) {
       let first = 0, last = 0;
       for (let r = 1; r <= rounds; r++) if (on[id * (rounds + 1) + r]) { first ||= r; last = r; }
-      const from = late[id] ? first : 1, to = early[id] ? last : rounds; let streak = 0;
-      for (let r = from; r <= to; r++) { streak = on[id * (rounds + 1) + r] ? 0 : streak + 1; if (streak > 1) rests++; }
+      // Keep each person's games together: every break between games costs,
+      // more so the second one, and a wait of two rounds is a last resort.
+      // Resting before the first or after the last game is not a wait.
+      let gaps = 0, streak = 0;
+      for (let r = first; r <= last; r++) {
+        if (on[id * (rounds + 1) + r]) { if (streak) { gaps++; cost += GAP_COST * (2 * gaps - 1); } streak = 0; }
+        else if (++streak > 1) rests++;
+      }
+
+      if (!late[id]) cost += EDGE_COST * Math.max(0, first - 2) ** 2;
+      if (!early[id]) cost += EDGE_COST * Math.max(0, rounds - last - 1) ** 2;
       if (early[id]) cost += (last - 1) * 25; if (late[id]) cost += (rounds - first) * 25;
     }
-    return cost + 450 * rests;
+    return cost + 700 * rests;
   };
   const kinds = matches.map(match => match.kinds), pinned = matches.map(match => match.type === 'C');
   // The challenger's single A game is the pinned one, never an uneven court.

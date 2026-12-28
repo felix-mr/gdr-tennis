@@ -224,3 +224,22 @@ test('manual edits work while some league members are absent', async () => {
   const { session } = draw(empty, [...A.slice(0, 5), ...B.slice(0, 5)], sunday(0), 4);
   assert.doesNotThrow(() => validateManualSchedule(session, {}));
 });
+test('A keeps the inner court and B the outer court unless a round holds two games of one league', () => {
+  for (const rounds of [4, 5, 6]) for (let a = 4; a <= 8; a++) for (let b = 4; b <= 8; b++) {
+    const { session } = draw(empty, [...A.slice(0, a), ...B.slice(0, b)], sunday(0), rounds, {}, a * 11 + b), byRound = {};
+    for (const match of Object.values(session.matchMap)) (byRound[match.round] ??= {})[match.court] = matchKind(match, session).league;
+    for (const courts of Object.values(byRound)) if (courts[1] !== courts[2]) { assert.notEqual(courts[1], 1); assert.notEqual(courts[2], 0); }
+  }
+});
+test('games stay together: no two-round waits, and few people have more than one break', () => {
+  let people = 0, split = 0;
+  for (const [a, b] of [[5, 5], [6, 6], [7, 6], [7, 7], [6, 4]]) for (const rounds of [4, 5]) {
+    const ids = [...A.slice(0, a), ...B.slice(0, b)], { session } = draw(empty, ids, sunday(0), rounds, {}, a * 5 + b);
+    for (const id of ids) {
+      const line = Array.from({ length: rounds }, (_, i) => Object.values(session.matchMap).some(match => match.round === i + 1 && [...match.teamA, ...match.teamB].includes(id)) ? 'O' : '-').join('').replace(/^-+|-+$/g, '');
+      const breaks = line.match(/-+/g) || []; people++; split += Number(breaks.length > 1);
+      assert.ok(breaks.every(gap => gap.length === 1), line);
+    }
+  }
+  assert.ok(split / people < 0.12, `${split}/${people}`);
+});
