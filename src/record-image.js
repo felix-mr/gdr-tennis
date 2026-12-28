@@ -22,7 +22,7 @@ export function recordImagePages(records, players, value, date, history = [], st
   if (mode === 'season') {
     const { tables, provisional } = leagueStandings(state, cumulative, players, value, { today: date });
     const sections = tables.map((table, index) => ({ title: `${leagueName(index)} 리그`, rows: clean(table) }));
-    Object.assign(pages[0], { kind: 'league', sections, rows: sections.flatMap(section => section.rows), title: `GDR ${periodLabel(value)} ${provisional ? '임시 순위' : '순위'}`, rule: RATE_RULE, sourceNote: '콜업·게스트를 뺀 순위 반영 경기 기준' });
+    Object.assign(pages[0], { kind: 'league', sections, rows: sections.flatMap(section => section.rows), title: `GDR ${periodLabel(value)} ${provisional ? '임시 순위' : '순위'}`, rule: RATE_RULE, sourceNote: '순위에 들어가는 경기 기준 · 게스트 제외' });
   } else if (mode === 'rate') Object.assign(pages[0], { kind: 'league', rows: clean(rateStandings(state, cumulative, players, value, { today: date, sets: availableHistory }).rows), rule: RATE_RULE });
   const dayRows = rows(daily, date);
   if (hasDaily) pages.unshift({ kind: 'daily', label: '당일 결과', title: `GDR ${date} 당일 결과`, date, asOf: date, rows: date >= LEAGUE_START ? rankByRate(dayRows).map(({ rate, perGame, points, ...row }) => ({ ...row, rate: true })) : dayRows, filename: `GDR-${date}-results.png` });
