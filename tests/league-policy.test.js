@@ -149,9 +149,7 @@ test('two low seasons in a year move an A member to B inside the usual two place
   assert.equal(twice.maps[2][lazy], 0); assert.equal(twice.next[lazy], 1); assert.equal(size(twice.next), 7);
   const table = leagueStandings(twice.state, recordsFrom(twice.state), players, '2027-S3', { today: '2027-07-01' });
   assert.equal(table.moves.down.length, 2); assert.ok(table.moves.down.includes(lazy)); assert.equal(table.missed[lazy], 2);
-  // An excused season is not counted, and a new year starts from zero.
-  const excused = { ...leagueData, excused: [{ id: lazy, season: '2027-S1' }] };
-  assert.equal(after(3, { 1: [lazy], 3: [lazy] }, excused).next[lazy], 0);
+  // A new year starts from zero.
   const { state } = seasons(6, { 6: [lazy] }), map = leaguesAt(state, '2028-01-02');
   if (map[lazy] === 0) assert.equal(leagueStandings(state, [], players, '2028-S1', { today: '2028-01-02' }).missed[lazy], 0);
 });

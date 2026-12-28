@@ -126,8 +126,7 @@ export function leagueStandings(state, records, players, season, { today, data =
   const rows = resultRows(records, members, season, before).map(row => ({ ...row, ...stats.rows[row.id], league: map[row.id], short: !provisional && !meets(stats.rows[row.id], SEASON_ATTENDANCE), joined: joinedOn(row.id, data) }));
   // Seasons below the attendance bar while in A, counted within one calendar year.
   const earlier = season.endsWith('S1') || start <= LEAGUE_START ? {} : seasonResult(state, previousSeason(season), data, memo).missed;
-  const excused = id => (data.excused || []).some(item => item.id === id && item.season === season);
-  for (const row of rows) row.missed = row.league === 0 ? (earlier[row.id] || 0) + Number(row.short && !(row.joined > start) && !excused(row.id)) : 0;
+  for (const row of rows) row.missed = row.league === 0 ? (earlier[row.id] || 0) + Number(row.short && !(row.joined > start)) : 0;
   const tables = [0, 1].map(league => rankByRate(rows.filter(row => row.league === league)));
   // Once the next season has started, show who really moved.
   const started = over && sessionList(state).find(session => session.leagues && seasonOf(session.date) === nextSeason(season));
