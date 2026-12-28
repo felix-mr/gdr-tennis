@@ -8,6 +8,7 @@ import { halfYear, withinPeriod } from './periods.js';
 export const LEAGUE_START = '2027-01-01';
 export const PROVISIONAL_MEETINGS = 3;
 export const SEASON_ATTENDANCE = 0.3;
+export const PROMOTION_ATTENDANCE = 0.4;
 export const YEAR_ATTENDANCE = 0.4;
 export const SWAP_COUNT = 2;
 export const CHALLENGE_RATE = 0.65;
@@ -127,11 +128,12 @@ export function leagueStandings(state, records, players, season, { today, data =
   return { season, over, provisional, meetings: stats.meetings, map, tables, moves };
 }
 // Ties on the line favour whoever attended more; new arrivals wait a season.
+// Moving up asks for more meetings than a rank does, so a few early wins are not enough.
 function swaps(tables, season) {
   const { start } = seasonBounds(season);
   const pool = tables.map(rows => rows.filter(row => row.rank && !(row.joined > start)));
   const safer = (a, b) => a.rank - b.rank || b.attended - a.attended || b.games - a.games || a.id.localeCompare(b.id);
-  const up = pool[1].slice().sort(safer), safest = pool[0].slice().sort(safer);
+  const up = pool[1].filter(row => meets(row, PROMOTION_ATTENDANCE)).sort(safer), safest = pool[0].slice().sort(safer);
   const count = Math.min(SWAP_COUNT, up.length, safest.length);
   return { up: up.slice(0, count).map(row => row.id), down: safest.slice(safest.length - count).map(row => row.id) };
 }

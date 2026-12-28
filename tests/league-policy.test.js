@@ -104,6 +104,17 @@ test('absentees and mid-season arrivals are not swapped; joiners count from thei
   assert.equal(attendanceStats(state, '2027-S1', ['gdr015'], '2027-03-01', data).rows.gdr015.meetings, 4);
   assert.equal(leaguesAt(state, '2027-03-07', data).gdr015, 1);
 });
+test('moving up needs 40 percent of the meetings: 3 of 9 keeps a rank only, 4 of 9 moves', () => {
+  const run = count => {
+    const state = fullSeason();
+    for (const [index, session] of Object.values(state.sessions).entries()) if (index >= count) { session.fixedPlayerIds = session.fixedPlayerIds.filter(id => id !== B[0]); session.participantIds = session.fixedPlayerIds; session.matchMap['r3-c1'].teamA = [B[2], B[1]]; }
+    return { table: leagueStandings(state, recordsFrom(state), players, '2027-S1', { today: '2027-03-01' }), after: leaguesAt(state, '2027-03-07') };
+  };
+  const three = run(3), four = run(4), row = three.table.tables[1].find(item => item.id === B[0]);
+  assert.equal(row.winRate, 100); assert.equal(row.rank, 1);
+  assert.equal(three.after[B[0]], 1); assert.equal(three.table.moves.up.length, 2); assert.ok(!three.table.moves.up.includes(B[0]));
+  assert.equal(four.after[B[0]], 0);
+});
 test('unplayed or unscored games never count, and blanks are reported', () => {
   const state = build([[A, [[A.slice(0, 2), A.slice(2, 4), 6, 2], [A.slice(4, 6), A.slice(6, 8)]]]]);
   assert.equal(missingScores(state, '2027-S1'), 1);
