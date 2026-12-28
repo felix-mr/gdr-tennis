@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourcePeriod": null,
   "priorGames": 24,
-  "ratings": { "gdr018": 0.5, "gdr025": 0.26 },
+  "ratings": { "gdr018": 0.63, "gdr025": 0.31 },
   "groups": [
     ["gdr001", "gdr002"],
     ["gdr005", "gdr004"],
