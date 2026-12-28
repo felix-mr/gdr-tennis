@@ -42,7 +42,7 @@ test('two-month seasons and the year are selectable periods', () => {
   assert.equal(withinPeriod('2027-S1', '2027-02-28'), true); assert.equal(withinPeriod('2027-S1', '2027-03-01'), false); assert.equal(withinPeriod('2027', '2026-12-31'), false);
   assert.equal(periodLabel('2027-S2'), '2027년 3~4월 시즌'); assert.equal(periodLabel('2027'), '2027년 전체');
 });
-test('results count for same-league and AB-AB games, and never for guests, call-ups or 3:1 games', () => {
+test('results count for same-league and AB-AB games, and never for guests or 3:1 games', () => {
   const credit = (teamA, teamB, callups = {}) => creditedPlayers({ teamA, teamB }, { leagues, guests, callups }).sort();
   assert.deepEqual(credit(A.slice(0, 2), A.slice(2, 4)), A.slice(0, 4).sort());
   assert.deepEqual(credit([A[0], 'guest001'], A.slice(2, 4)), [A[0], A[2], A[3]].sort());
@@ -54,7 +54,10 @@ test('results count for same-league and AB-AB games, and never for guests, call-
   assert.deepEqual(credit([A[0], B[0]], A.slice(1, 3), { [B[0]]: 'challenge' }), A.slice(0, 3).sort());
   // The challenger's ordinary B games still count for everyone.
   assert.deepEqual(credit(B.slice(0, 2), B.slice(2, 4), { [B[0]]: 'challenge' }), B.slice(0, 4).sort());
-  assert.deepEqual(credit([A[0], B[0]], B.slice(1, 3), { [A[0]]: 'fill' }), B.slice(0, 3).sort());
+  // Called up: only a win counts. Called down: every result counts.
+  const scored = (teamA, teamB, outcome, callups) => creditedPlayers({ teamA, teamB, outcome }, { leagues, guests, callups }).sort();
+  for (const kind of ['fill', 'challenge']) for (const [outcome, counts] of [['teamA', true], ['teamB', false], ['draw', false]]) assert.deepEqual(scored([A[0], B[0]], A.slice(1, 3), outcome, { [B[0]]: kind }), [...A.slice(0, 3), ...(counts ? [B[0]] : [])].sort());
+  for (const outcome of ['teamA', 'teamB', 'draw', undefined]) assert.deepEqual(scored([A[0], B[0]], B.slice(1, 3), outcome, { [A[0]]: 'fill' }), [A[0], ...B.slice(0, 3)].sort());
   assert.equal(matchKind({ teamA: [A[0], B[0]], teamB: A.slice(1, 3) }, { leagues, guests: {}, callups: { [B[0]]: 'challenge' } }).label, 'A · 도전 콜업');
 });
 test('rank uses half wins, then score difference per game, then shares the place', () => {
@@ -115,6 +118,52 @@ test('moving up needs 40 percent of the meetings: 3 of 9 keeps a rank only, 4 of
   assert.equal(three.after[B[0]], 1); assert.equal(three.table.moves.up.length, 2); assert.ok(!three.table.moves.up.includes(B[0]));
   assert.equal(four.after[B[0]], 0);
 });
+test('a win on a call-up raises the rate, a loss leaves it alone', () => {
+  const base = [[...A, ...B], [[[B[0], B[1]], [B[2], B[3]], 6, 2], [[B[0], B[2]], [B[1], B[3]], 2, 6]]];
+  const rate = (a, b) => { const state = build([base, [[...A, ...B], [[[A[0], B[0]], [A[1], A[2]], a, b]], { callups: { [B[0]]: 'challenge' } }]]); const row = leagueStandings(state, recordsFrom(state), players, '2027-S1', { today: '2027-01-11' }).tables[1].find(item => item.id === B[0]); return [row.wins, row.losses, row.games, row.attended]; };
+  assert.deepEqual(rate(6, 3), [2, 1, 3, 2]); assert.deepEqual(rate(3, 6), [1, 1, 2, 2]); assert.deepEqual(rate(5, 5), [1, 1, 2, 2]);
+});
+// Two or more seasons; `skip` maps a season number to the A members who stay away from it.
+function seasons(count, skip, data = leagueData, year = 2027) {
+  const state = { sessions: {}, results: {} }, maps = [];
+  for (let n = 1; n <= count; n++) {
+    const season = `${year}-S${n}`, { start, endBefore } = seasonBounds(season), map = leaguesAt(state, start, data);
+    const side = league => Object.keys(map).filter(id => map[id] === league).sort(), away = skip[n] || [];
+    maps.push(map);
+    let date = new Date(Date.parse(start)); while (date.getUTCDay()) date = new Date(+date + 864e5);
+    for (; date.toISOString().slice(0, 10) < endBefore; date = new Date(+date + 7 * 864e5)) {
+      const day = date.toISOString().slice(0, 10), a = side(0).filter(id => !away.includes(id)), b = side(1), present = [...a, ...b];
+      const matches = [[[a[0], a[1]], [a.at(-1), a.at(-2)], 6, 1], [[b[0], b[1]], [b.at(-1), b.at(-2)], 6, 1]];
+      const part = build([[present, matches, { date: day, leagues: { a: side(0), b: side(1) } }]]);
+      Object.assign(state.sessions, part.sessions); Object.assign(state.results, part.results);
+    }
+  }
+  return { state, maps };
+}
+test('two low seasons in a year move an A member to B inside the usual two places', () => {
+  const lazy = A.slice().sort()[2], after = (count, skip, data) => { const { state, maps } = seasons(count, skip, data); return { maps, state, next: leaguesAt(state, seasonBounds(`2027-S${count + 1}`).start, data) }; };
+  const size = map => Object.values(map).filter(value => value === 0).length;
+  const once = after(1, { 1: [lazy] }); assert.equal(once.next[lazy], 0);
+  // Not in a row still adds up.
+  const twice = after(3, { 1: [lazy], 3: [lazy] });
+  assert.equal(twice.maps[2][lazy], 0); assert.equal(twice.next[lazy], 1); assert.equal(size(twice.next), 7);
+  const table = leagueStandings(twice.state, recordsFrom(twice.state), players, '2027-S3', { today: '2027-07-01' });
+  assert.equal(table.moves.down.length, 2); assert.ok(table.moves.down.includes(lazy)); assert.equal(table.missed[lazy], 2);
+  // An excused season is not counted, and a new year starts from zero.
+  const excused = { ...leagueData, excused: [{ id: lazy, season: '2027-S1' }] };
+  assert.equal(after(3, { 1: [lazy], 3: [lazy] }, excused).next[lazy], 0);
+  const { state } = seasons(6, { 6: [lazy] }), map = leaguesAt(state, '2028-01-02');
+  if (map[lazy] === 0) assert.equal(leagueStandings(state, [], players, '2028-S1', { today: '2028-01-02' }).missed[lazy], 0);
+});
+test('three members due at once: the two who came least move first, the third a season later', () => {
+  const trio = A.slice().sort().slice(2, 5), { state } = seasons(2, { 1: trio, 2: trio }), next = leaguesAt(state, '2027-05-02');
+  assert.equal(trio.filter(id => next[id] === 1).length, 2);
+  const left = trio.find(id => next[id] === 0), more = seasons(3, { 1: trio, 2: trio }), later = leaguesAt(more.state, '2027-07-04');
+  assert.equal(later[left], 1); assert.equal(Object.values(later).filter(value => value === 0).length, 7);
+});
+test('far future seasons without records resolve quickly', () => {
+  const started = Date.now(); leaguesAt({ sessions: {}, results: {} }, '2031-12-07'); assert.ok(Date.now() - started < 2000);
+});
 test('unplayed or unscored games never count, and blanks are reported', () => {
   const state = build([[A, [[A.slice(0, 2), A.slice(2, 4), 6, 2], [A.slice(4, 6), A.slice(6, 8)]]]]);
   assert.equal(missingScores(state, '2027-S1'), 1);
@@ -154,7 +203,7 @@ test('after standings settle, call-ups follow the season rank', () => {
   assert.deepEqual(Object.keys(plan(state, [...A.slice(1, 4), ...B], '2027-01-31').callups), [B[6]]);
   assert.ok([A[0], A[4]].includes(Object.keys(plan(state, [...A, ...B.slice(0, 3)], '2027-01-31').callups)[0]));
 });
-test('challenge: three meetings, 65 percent, one A game, not two weeks running, not on a call-up day', () => {
+test('challenge: three meetings, 60 percent, one A game, not two weeks running, not on a call-up day', () => {
   const day = [[...A, ...B], [[[B[0], B[1]], [B[2], B[3]], 6, 2], [[A[0], A[1]], [A[2], A[3]], 6, 2]]];
   assert.equal(plan(build([day, day]), [...A, ...B], '2027-01-17').challenger, null);
   const state = build([day, day, day]), eligible = plan(state, [...A, ...B], '2027-01-24').challenger;

@@ -62,17 +62,17 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 <dl class="key">
 <div><dt>순위</dt><dd>승률로 정합니다<small>경기를 많이 했다고 순위가 올라가지는 않습니다.</small></dd></div>
 <div><dt>승강</dt><dd>2개월마다 2명씩 바뀝니다<small>A 순위표 끝의 2명과 B 순위표 앞의 2명이 자리를 바꿉니다. B에서 A로 옮기려면 9번 중 4번 이상 나와야 합니다.</small></dd></div>
-<div><dt>참석</dt><dd>10번 중 3번 이상 나오면 순위에 들어갑니다<small>1~2월은 모임이 9번이고, 그중 3번이면 됩니다.</small></dd></div>
+<div><dt>참석</dt><dd>10번 중 3번 이상 나오면 순위에 들어갑니다<small>1~2월은 모임이 9번이고, 그중 3번이면 됩니다. A 회원이 한 해에 두 시즌을 3번 미만으로 나오면 B로 옮깁니다.</small></dd></div>
 <div><dt>인원 콜업</dt><dd>한쪽이 4명이 안 되면 다른 리그에서 채웁니다<ul>
 <li><b>언제</b><span>한쪽에 2~3명만 온 날입니다. 예를 들어 A가 3명, B가 6명이면 B에서 1명이 A로 갑니다.</span></li>
 <li><b>누가</b><span>A가 모자라면 그날 온 B 순위표 맨 앞에서, B가 모자라면 그날 온 A 순위표 맨 끝에서 도와주러 갑니다.</span></li>
-<li><b>승률</b><span>콜업돼서 친 경기는 이겨도 져도 내 승률에 넣지 않습니다. 참석은 인정합니다.</span></li>
+<li><b>승률</b><span>B에서 A로 간 사람은 이긴 경기만 넣습니다. 지거나 비기면 참석만 인정합니다. A에서 B로 간 사람은 이겨도 져도 넣습니다.</span></li>
 <li><b>다음 주</b><span>그날만 옮긴 것이라 다시 원래 리그에서 칩니다.</span></li></ul></dd></div>
 <div><dt>도전 콜업</dt><dd>B 회원도 가끔 A 경기에 들어가 같이 칩니다<ul>
 <li><b>언제</b><span>사람이 모자라지 않은 날에도 합니다. 평소와 다른 상대와 치면 더 재밌으니까 넣었습니다.</span></li>
-<li><b>누가</b><span>이번 시즌에 3번 이상 나오고 승률이 65% 이상인 B 회원입니다. 여럿이면 순위가 가장 높은 사람이 갑니다.</span></li>
+<li><b>누가</b><span>이번 시즌에 3번 이상 나오고 승률이 60% 이상인 B 회원입니다. 여럿이면 순위가 가장 높은 사람이 갑니다.</span></li>
 <li><b>몇 번</b><span>하루에 한 명, 한 경기입니다. 나머지는 B에서 치고, 같은 사람이 2주 연속으로 가지는 않습니다.</span></li>
-<li><b>승률</b><span>그 경기는 이겨도 져도 내 승률에 넣지 않습니다. 승률 걱정 없이 재밌게 치면 됩니다.</span></li></ul></dd></div>
+<li><b>승률</b><span>이기면 내 승률에 넣고, 지거나 비기면 넣지 않습니다. 져도 승률이 떨어지지 않으니 재밌게 치면 됩니다.</span></li></ul></dd></div>
 </dl><p class="soft" style="margin-top:16px">콜업은 다른 리그 경기에 들어가서 치는 것을 말합니다. 아래부터는 자세한 내용이라 궁금한 부분만 보셔도 됩니다.</p></div></section>
 
 <style>
@@ -113,7 +113,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 <li><span>1년 전체 순위</span><strong>40%</strong><small>연말에 1년 승률을 볼 때만 씁니다.</small></li>
 </ol>
 <div class="two">
-<div><h3>참석이 적었다면</h3><p>이번 시즌은 순위와 승강 없이 지나가고, 리그는 그대로입니다. 두 시즌 연속이면 운영진이 리그를 다시 정합니다.</p></div>
+<div><h3>참석이 적었다면</h3><p>이번 시즌은 순위와 승강 없이 지나가고, 리그는 그대로입니다. 다만 A 회원이 한 해에 이런 시즌이 두 번 쌓이면, 이어진 시즌이 아니어도 B로 옮깁니다. 2개월마다 옮기는 2명 안에 먼저 들어갑니다. 횟수는 새해와 B로 옮긴 뒤에 0부터 다시 셉니다. 부상이나 출장 같은 사정은 운영진에게 미리 말씀해 주세요. 그 시즌은 세지 않습니다.</p></div>
 <div><h3>중간에 들어왔다면</h3><p>들어온 뒤에 열린 모임만 셉니다.</p></div>
 </div></div></section>
 
@@ -149,8 +149,8 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 </style>
 <section class="band up2"><div class="in"><h2>가끔은 섞여서 더 재밌게 칩니다</h2>
 <p><b>도전 콜업</b>입니다. 늘 같은 사람들하고만 치지 않게, 요즘 승률이 좋은 B 회원 한 명이 A 경기에 한 번 들어가 같이 칩니다. 그날 나머지 경기는 B에서 칩니다.</p>
-<div class="path"><span>이번 시즌 3번 이상 참석</span><i>+</i><span>승률 65% 이상</span><i>=</i><span>A 경기 1번</span></div>
-<ul><li>하루에 한 명, 한 경기입니다. 조건을 채운 사람이 여럿이면 순위가 높은 사람이 갑니다.</li><li>같은 사람이 2주 연속으로 가지는 않습니다.</li><li>그 경기는 도전한 사람 승률에 넣지 않습니다. 같이 친 A 사람들 승률에는 들어갑니다.</li><li>인원 콜업이 있는 날은 하지 않습니다. 도전 콜업 때문에 회원끼리 경기 수 차이가 커지거나 같은 짝이 두 번 나오는 날도 하지 않습니다.</li></ul>
+<div class="path"><span>이번 시즌 3번 이상 참석</span><i>+</i><span>승률 60% 이상</span><i>=</i><span>A 경기 1번</span></div>
+<ul><li>하루에 한 명, 한 경기입니다. 조건을 채운 사람이 여럿이면 순위가 높은 사람이 갑니다.</li><li>같은 사람이 2주 연속으로 가지는 않습니다.</li><li>도전한 사람은 이긴 경기만 승률에 넣습니다. 같이 친 A 사람들은 이겨도 져도 들어갑니다.</li><li>인원 콜업이 있는 날은 하지 않습니다. 도전 콜업 때문에 회원끼리 경기 수 차이가 커지거나 같은 짝이 두 번 나오는 날도 하지 않습니다.</li></ul>
 </div></section>
 
 <style>
@@ -159,11 +159,12 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 @media(max-width:680px){.score li{grid-template-columns:minmax(0,1fr) auto;gap:10px 8px}.score li>div:nth-child(2){grid-row:2;grid-column:1/-1}.vs s{margin:0}.vs{gap:4px}.score em{font-size:14px;padding:4px 11px}}
 </style>
 <section class="band" id="score"><div class="in"><h2>어떤 경기가 승률에 들어가나요?</h2>
-<p>아래 그림에서 <b>점선으로 된 사람</b>은 그 경기를 승률에 넣지 않습니다.</p>
+<p>아래 그림에서 <b>형광색</b>은 콜업된 사람이고, <b>점선</b>은 그 경기를 승률에 넣지 않는 사람입니다.</p>
 <ul class="score">
 <li><div class="vs"><i class="t">A</i><i class="t">A</i><s>대</s><i class="t">A</i><i class="t">A</i></div><div><b>같은 리그끼리 친 경기</b><span class="d">A끼리, B끼리 친 경기입니다. A 경기에 게스트가 있어도 회원은 들어갑니다.</span></div><em>모두 들어감</em></li>
 <li><div class="vs"><i class="t">A</i><i class="t b">B</i><s>대</s><i class="t">A</i><i class="t b">B</i></div><div><b>교차 경기</b><span class="d">두 팀 모두 A 한 명, B 한 명이라 조건이 같습니다.</span></div><em>모두 들어감</em></li>
-<li><div class="vs"><i class="t">A</i><i class="t up out">B</i><s>대</s><i class="t">A</i><i class="t">A</i></div><div><b>콜업 경기</b><span class="d">A에 사람이 모자라거나 도전 콜업으로 B 한 명이 들어온 경기입니다. 원래 A인 세 명은 자기 리그 경기라 들어가고, 콜업된 사람만 뺍니다. A가 B로 갔을 때도 같습니다.</span></div><em>콜업된 사람만 빠짐</em></li>
+<li><div class="vs"><i class="t">A</i><i class="t up">B</i><s>대</s><i class="t">A</i><i class="t">A</i></div><div><b>B가 A로 콜업된 경기</b><span class="d">A에 사람이 모자라거나 도전 콜업으로 B 한 명이 들어온 경기입니다. 원래 A인 세 명은 들어갑니다. 콜업된 B는 이기면 들어가고, 지거나 비기면 참석만 인정합니다.</span></div><em>B는 이기면 들어감</em></li>
+<li><div class="vs"><i class="t up">A</i><i class="t b">B</i><s>대</s><i class="t b">B</i><i class="t b">B</i></div><div><b>A가 B로 콜업된 경기</b><span class="d">B에 사람이 모자라 A 한 명이 도와주러 온 경기입니다. 콜업된 A도 이겨도 져도 들어갑니다.</span></div><em>모두 들어감</em></li>
 <li><div class="vs"><i class="t out">A</i><i class="t b out">B</i><s>대</s><i class="t b out">B</i><i class="t b out">B</i></div><div><b>섞어 치는 날, 두 팀 구성이 다른 경기</b><span class="d">사람이 적어 리그를 나누지 못한 날에만 나옵니다. 두 팀 구성이 달라서 네 명 모두 뺍니다.</span></div><em class="no">모두 빠짐</em></li>
 </ul>
 

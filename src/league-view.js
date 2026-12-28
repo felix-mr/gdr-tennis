@@ -21,14 +21,15 @@ export const periodOptions = years => periodGroups(years).map(group => `<optgrou
 
 export function rateTable(rows, { caption, moves = null, league = null, showLeague = false }) {
   const mark = row => moves?.up.includes(row.id) ? '<span class="rank-move up">▲ 승격권</span>' : moves?.down.includes(row.id) ? '<span class="rank-move down">▼ 강등권</span>' : row.short ? '<span class="rank-move">참석 미달</span>' : '';
-  return `<div class="table-scroll" role="region" aria-label="${caption}" tabindex="0"><table class="rate-table"><caption class="sr-only">${caption}</caption><thead><tr><th scope="col">순위</th><th scope="col">이름</th><th scope="col">승률</th><th scope="col">승-무-패</th><th scope="col">득실<small>경기당</small></th><th scope="col">참석</th><th scope="col">경기 수<small>1일당</small></th></tr></thead><tbody>${rows.map(row => `<tr class="${row.rank === 1 ? 'first' : ''} ${row.short ? 'short' : ''}"><td>${row.rank ?? '–'}</td><td><button class="name-button" data-player="${row.id}">${esc(row.name)}</button>${showLeague && row.league !== undefined ? `<span class="league-badge l${row.league}">${leagueName(row.league)}</span>` : ''}${mark(row)}</td><td class="points">${row.winRate === null ? '–' : `${row.winRate}%`}</td><td>${row.wins}-${row.draws}-${row.losses}</td><td>${row.games ? signed(row.perGame) : '–'}</td><td>${row.attended}/${row.meetings}</td><td>${row.perDay === null || row.perDay === undefined ? '–' : row.perDay.toFixed(1)}</td></tr>`).join('') || '<tr><td colspan="7">기록이 없습니다.</td></tr>'}</tbody></table></div>`;
+  const low = row => row.missed ? `<span class="rank-move">올해 미달 ${row.missed}시즌</span>` : '';
+  return `<div class="table-scroll" role="region" aria-label="${caption}" tabindex="0"><table class="rate-table"><caption class="sr-only">${caption}</caption><thead><tr><th scope="col">순위</th><th scope="col">이름</th><th scope="col">승률</th><th scope="col">승-무-패</th><th scope="col">득실<small>경기당</small></th><th scope="col">참석</th><th scope="col">경기 수<small>1일당</small></th></tr></thead><tbody>${rows.map(row => `<tr class="${row.rank === 1 ? 'first' : ''} ${row.short ? 'short' : ''}"><td>${row.rank ?? '–'}</td><td><button class="name-button" data-player="${row.id}">${esc(row.name)}</button>${showLeague && row.league !== undefined ? `<span class="league-badge l${row.league}">${leagueName(row.league)}</span>` : ''}${mark(row)}${low(row)}</td><td class="points">${row.winRate === null ? '–' : `${row.winRate}%`}</td><td>${row.wins}-${row.draws}-${row.losses}</td><td>${row.games ? signed(row.perGame) : '–'}</td><td>${row.attended}/${row.meetings}</td><td>${row.perDay === null || row.perDay === undefined ? '–' : row.perDay.toFixed(1)}</td></tr>`).join('') || '<tr><td colspan="7">기록이 없습니다.</td></tr>'}</tbody></table></div>`;
 }
 export function seasonStatus({ meetings, provisional, over }) {
   if (over) return `시즌 종료 · 모임 ${meetings}회`;
   if (!meetings) return '첫 모임 전입니다. 점수를 저장하면 순위가 표시됩니다.';
   return provisional ? `임시 순위 · 모임 ${meetings}회. ${PROVISIONAL_MEETINGS + 1}번째 모임부터 참석 ${SEASON_ATTENDANCE * 100}%를 적용합니다.` : `모임 ${meetings}회 · 참석 ${SEASON_ATTENDANCE * 100}% 이상만 순위에 포함됩니다. B에서 A로 옮기려면 ${PROMOTION_ATTENDANCE * 100}% 이상 나와야 합니다.`;
 }
-export const RATE_RULE = '승률 = (승 + 무 × 0.5) ÷ 순위 반영 경기. 같으면 경기당 득실차로 정합니다. 콜업된 본인 경기와 3:1 혼합 경기는 순위에서 빠집니다.';
+export const RATE_RULE = '승률 = (승 + 무 × 0.5) ÷ 순위 반영 경기. 같으면 경기당 득실차로 정합니다. B에서 A로 콜업된 사람은 이긴 경기만 들어가고, 콜업이 아닌 3:1 혼합 경기는 빠집니다.';
 export const YEAR_RULE = `연간 순위는 참석 ${YEAR_ATTENDANCE * 100}% 이상만 포함됩니다.`;
 
 export function callupText(session, names) {

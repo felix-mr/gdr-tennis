@@ -11,7 +11,8 @@ export const SEASON_ATTENDANCE = 0.3;
 export const PROMOTION_ATTENDANCE = 0.4;
 export const YEAR_ATTENDANCE = 0.4;
 export const SWAP_COUNT = 2;
-export const CHALLENGE_RATE = 0.65;
+export const LOW_SEASONS = 2;
+export const CHALLENGE_RATE = 0.6;
 export const CHALLENGE_MEETINGS = 3;
 export const MIN_LEAGUE_SIZE = 4;
 export const BASELINE_WEIGHT = 0.3;
@@ -34,7 +35,7 @@ const afterDay = date => new Date(Date.parse(date) + 864e5).toISOString().slice(
 
 // League on a date as { id: 0 | 1 }. The first saved draw of a season freezes
 // its line-up, so late score corrections cannot move people mid-season.
-export function leaguesAt(state, date, data = leagueData) {
+export function leaguesAt(state, date, data = leagueData, memo = new Map()) {
   if (!isLeagueDate(date)) return {};
   const season = seasonOf(date), { start } = seasonBounds(season);
   const toMap = value => Object.fromEntries([...value.a.map(id => [id, 0]), ...value.b.map(id => [id, 1])]);
@@ -44,7 +45,7 @@ export function leaguesAt(state, date, data = leagueData) {
     const frozen = sessionList(state).find(session => session.leagues && seasonOf(session.date) === season);
     if (frozen) map = toMap(frozen.leagues);
     else if (start <= LEAGUE_START) map = {};
-    else map = seasonResult(state, previousSeason(season), data).next;
+    else map = seasonResult(state, previousSeason(season), data, memo).next;
   }
   for (const change of data.changes || []) if (seasonOf(change.from) === season && change.from <= date) {
     if (change.league === null) delete map[change.id]; else map[change.id] = change.league;
@@ -59,13 +60,15 @@ function joinedOn(id, data) {
 }
 
 // Which club members a result counts for. Guests and call-ups play as the
-// league they fill in for, but never earn a result there.
+// league they fill in for. A member called down to B always gets the result;
+// one called up to A gets it only for a win, so an unscored game leaves them out.
 export function creditedPlayers(match, { leagues, callups = {}, guests = {} }) {
   const home = Object.fromEntries([...(leagues?.a || []).map(id => [id, 0]), ...(leagues?.b || []).map(id => [id, 1])]);
   const ids = [...match.teamA, ...match.teamB], isGuest = id => Object.hasOwn(guests, id);
   const called = id => callups[id] === 'fill' || (callups[id] === 'challenge' && ids.every(other => other === id || isGuest(other) || home[other] === 0));
   const side = id => isGuest(id) ? 0 : called(id) ? 1 - home[id] : home[id];
-  const eligible = ids.filter(id => !isGuest(id) && !called(id) && home[id] !== undefined);
+  const won = id => ['teamA', 'teamB'].includes(match.outcome) && match[match.outcome].includes(id);
+  const eligible = ids.filter(id => !isGuest(id) && home[id] !== undefined && (!called(id) || home[id] === 0 || won(id)));
   const sides = ids.map(side);
   if (sides.some(value => value === undefined)) return [];
   if (new Set(sides).size === 1) return eligible;
@@ -115,36 +118,45 @@ const meets = (row, share) => row.attended >= share * row.meetings - EPS;
 function resultRows(records, players, period, before, sets = []) {
   return rankingWithHistory(creditedRecords(records).filter(record => record.date < before), players, period, sets);
 }
-export function leagueStandings(state, records, players, season, { today, data = leagueData } = {}) {
-  const { endBefore } = seasonBounds(season), over = today >= endBefore, before = over ? endBefore : afterDay(today);
-  const map = leaguesAt(state, over ? new Date(Date.parse(endBefore) - 864e5).toISOString().slice(0, 10) : today < seasonBounds(season).start ? seasonBounds(season).start : today, data);
+export function leagueStandings(state, records, players, season, { today, data = leagueData, memo = new Map() } = {}) {
+  const { start, endBefore } = seasonBounds(season), over = today >= endBefore, before = over ? endBefore : afterDay(today);
+  const map = leaguesAt(state, over ? new Date(Date.parse(endBefore) - 864e5).toISOString().slice(0, 10) : today < start ? start : today, data, memo);
   const members = players.filter(player => map[player.id] !== undefined), stats = attendanceStats(state, season, members.map(player => player.id), before, data);
   const provisional = !over && stats.meetings <= PROVISIONAL_MEETINGS;
   const rows = resultRows(records, members, season, before).map(row => ({ ...row, ...stats.rows[row.id], league: map[row.id], short: !provisional && !meets(stats.rows[row.id], SEASON_ATTENDANCE), joined: joinedOn(row.id, data) }));
+  // Seasons below the attendance bar while in A, counted within one calendar year.
+  const earlier = season.endsWith('S1') || start <= LEAGUE_START ? {} : seasonResult(state, previousSeason(season), data, memo).missed;
+  const excused = id => (data.excused || []).some(item => item.id === id && item.season === season);
+  for (const row of rows) row.missed = row.league === 0 ? (earlier[row.id] || 0) + Number(row.short && !(row.joined > start) && !excused(row.id)) : 0;
   const tables = [0, 1].map(league => rankByRate(rows.filter(row => row.league === league)));
   // Once the next season has started, show who really moved.
   const started = over && sessionList(state).find(session => session.leagues && seasonOf(session.date) === nextSeason(season));
   const moves = started ? { up: members.filter(({ id }) => map[id] === 1 && started.leagues.a.includes(id)).map(({ id }) => id), down: members.filter(({ id }) => map[id] === 0 && started.leagues.b.includes(id)).map(({ id }) => id) } : swaps(tables, season);
-  return { season, over, provisional, meetings: stats.meetings, map, tables, moves };
+  return { season, over, provisional, meetings: stats.meetings, map, tables, moves, missed: Object.fromEntries(rows.map(row => [row.id, row.missed])) };
 }
 // Ties on the line favour whoever attended more; new arrivals wait a season.
 // Moving up asks for more meetings than a rank does, so a few early wins are not enough.
 function swaps(tables, season) {
   const { start } = seasonBounds(season);
-  const pool = tables.map(rows => rows.filter(row => row.rank && !(row.joined > start)));
+  // Two low seasons in a year move an A member first, within the same two places.
+  const due = tables[0].filter(row => row.missed >= LOW_SEASONS).sort((a, b) => b.missed - a.missed || a.attended - b.attended || a.id.localeCompare(b.id));
+  const pool = tables.map(rows => rows.filter(row => row.rank && !(row.joined > start) && !due.includes(row)));
   const safer = (a, b) => a.rank - b.rank || b.attended - a.attended || b.games - a.games || a.id.localeCompare(b.id);
   const up = pool[1].filter(row => meets(row, PROMOTION_ATTENDANCE)).sort(safer), safest = pool[0].slice().sort(safer);
-  const count = Math.min(SWAP_COUNT, up.length, safest.length);
-  return { up: up.slice(0, count).map(row => row.id), down: safest.slice(safest.length - count).map(row => row.id) };
+  const count = Math.min(SWAP_COUNT, up.length, due.length + safest.length), forced = due.slice(0, count);
+  return { up: up.slice(0, count).map(row => row.id), down: [...safest.slice(safest.length - (count - forced.length)), ...forced].map(row => row.id) };
 }
-function seasonResult(state, season, data) {
-  const { start, endBefore } = seasonBounds(season), map = leaguesAt(state, new Date(Date.parse(endBefore) - 864e5).toISOString().slice(0, 10), data);
+function seasonResult(state, season, data, memo) {
+  if (memo.has(season)) return memo.get(season);
+  const { start, endBefore } = seasonBounds(season), map = leaguesAt(state, new Date(Date.parse(endBefore) - 864e5).toISOString().slice(0, 10), data, memo);
   const players = Object.keys(map).map(id => ({ id, name: id }));
-  const { moves } = leagueStandings(state, stateRecords(state, start, endBefore), players, season, { today: endBefore, data });
+  const { moves, missed } = leagueStandings(state, stateRecords(state, start, endBefore), players, season, { today: endBefore, data, memo });
   const next = { ...map };
   for (const id of moves.up) next[id] = 0;
   for (const id of moves.down) next[id] = 1;
-  return { next, moves };
+  const result = { next, moves, missed };
+  memo.set(season, result);
+  return result;
 }
 function stateRecords(state, start, endBefore) {
   return sessionList(state).filter(session => isOfficialMeeting(session) && session.date >= start && session.date < endBefore).flatMap(session => Object.entries(session.matchMap).flatMap(([id, match]) => {
