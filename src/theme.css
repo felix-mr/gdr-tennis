@@ -29,3 +29,31 @@ body.manual-editor-open{overflow:hidden}
 @media(max-width:600px){.schedule-editor{max-width:100%}}
 
 .assignment-message{white-space:pre-line;overflow-wrap:anywhere;max-height:22dvh;overflow-y:auto;flex-shrink:0}
+
+/* 2027 league season and readability pass. Loaded last, so these win. */
+.tabs button,.connection,.hint,.time-hint,.section-heading p,.record-image-tools p,.backup-panel p,.prep-footnote,.empty p,.table-note,.personal-note{font-size:13px;line-height:1.7}
+.empty h3{font-size:16px;color:var(--text)}.empty p{font-size:14px}
+.match-header,.round-header p,.score-footer>span,.relation-goals,.relation-heading small,.gender-legend,.setting-label,.panel-top h3 span,.summary-grid span,.court-info span:not(.court-icon){font-size:13px}
+.round-header>div>span,.member>span:last-child,.label-tag,.summary-grid small,.archive-badge,.rank-review,.history-chart-name small,.section-label,.preview-note,.schedule-meta span:not(.label-tag),.schedule-image-tools p,.text-button,footer{font-size:12px}
+.season,.member-number{font-size:12px}footer{letter-spacing:0}
+.versus,.score-inputs{color:var(--muted)}.versus{font-size:12px}
+.builder-bottom p,.allocation-grid label,.player-chip,.member strong,.time-presets button{font-size:14px}
+.time-setting .setting-label::after{content:none}
+.match-type{font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;color:var(--text)}.match-type.l0,.league-badge.l0{background:var(--accent);border-color:var(--accent);color:var(--on-primary)}.match-type.l1,.league-badge.l1{background:var(--wash);border-color:var(--line);color:var(--text)}
+.match-header{padding:10px 16px}.teams{padding:18px 14px 12px;font-size:16px}.score-form{padding:0 16px 10px}.score-footer{margin-top:12px;padding-top:6px}.round{margin:22px 0}
+.score-footer .text-button{font-size:14px}.score-form.unsaved .score-footer span{color:var(--warning-text);font-weight:700}.score-form.unsaved .score-footer button{background:var(--accent);color:var(--on-primary);border-radius:8px;padding:9px 16px}
+.league-plan,.viewer-league{margin:12px 0 0;padding:12px 14px;border-radius:9px;background:var(--wash);color:var(--text);font-size:14px;line-height:1.6;font-weight:600;word-break:keep-all}.viewer-meeting .viewer-league{font-size:14px;color:var(--text)}
+.next-meeting h3{font-size:22px;margin:0}.next-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:20px}.next-actions .secondary{font-size:14px;min-height:46px}
+.quota-sum{font-size:13px;font-weight:600;margin:8px 0 0;color:var(--accent)}.quota-sum.bad{color:var(--danger-text)}
+#ranking-source-note{padding-bottom:4px}.rank-panel td,.rank-panel th{padding:11px 12px}.rank-panel table{font-size:14px}.rank-panel thead,.rank-panel th{font-size:12px}.name-button{font-size:14px;text-align:left}
+.league-heading{margin:14px 17px 8px;font-size:18px}.league-heading small{font-size:13px;font-weight:500;color:var(--muted)}#rankings .table-scroll+.league-heading{margin-top:28px}
+.rate-table th small{display:block;font-weight:400;font-size:11px}.rate-table .short{color:var(--muted)}.rank-move{display:block;font-size:12px;color:var(--muted);line-height:1.3;white-space:nowrap}.rank-move.up{color:var(--accent);font-weight:700}.rank-move.down{color:var(--danger-text);font-weight:700}
+.league-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:5px;font-size:12px;font-weight:700;margin-left:6px}
+.history-day{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:10px;padding:0 16px}.history-day>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;cursor:pointer;font-size:15px}.history-day>summary span{font-size:13px;color:var(--muted)}.history-day>summary::after{content:'+';color:var(--accent);font-size:20px}.history-day[open]>summary::after{content:'−'}.history-day>summary span{margin-left:auto}
+.history-row{display:grid;grid-template-columns:64px minmax(0,1fr) 52px minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--muted)}.history-row>span{font-size:12px}.history-row>strong{text-align:center;color:var(--text);white-space:nowrap}.history-row .won{color:var(--text);font-weight:700}.history-row .dot{display:none}.history-row .team-player{display:inline-block;margin-right:6px}
+.history-search{margin-bottom:14px}.member{padding:14px 16px;gap:6px}
+@media(max-width:600px){.tabs button{font-size:13px;letter-spacing:-.4px}.season{font-size:12px;padding:8px;letter-spacing:0}.section-heading p,.hint,.table-note,.personal-note,.connection,.builder-bottom p,.time-hint{font-size:13px}.rate-table th,.rate-table td{padding:10px 4px}.rate-table th:first-child,.rate-table td:first-child{width:36px}.rate-table th:nth-child(2),.rate-table td:nth-child(2){min-width:76px}.rate-table{font-size:13px}.teams{font-size:16px;padding:16px 14px 10px}.round-header p,.score-footer>span,.match-header{font-size:13px}.name-button{min-height:36px}.backup-panel p,.section-heading p{line-height:1.6}.connection{margin:10px 0 16px}}
+.rank-panel table.rate-table{min-width:0;width:100%}.rate-table td,.rate-table th{text-align:center}.rate-table td:nth-child(2),.rate-table th:nth-child(2){text-align:left}
+.league-plan{margin-bottom:12px}
+.viewer-meeting>div{flex:1}
+@media(max-width:375px){.rate-table{font-size:12.5px}.rate-table th,.rate-table td{padding:10px 2px}.rate-table th:first-child,.rate-table td:first-child{width:30px}}

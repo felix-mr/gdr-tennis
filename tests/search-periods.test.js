@@ -41,5 +41,5 @@ test('custom roster query includes overlapping quarters and historical session m
   const ids = membersForPeriod({ start: '2026-09-30', end: '2026-10-01' }, players, earlier, sessions).map(p => p.id);
   assert.equal(ids.length, 16);
   assert.ok(ids.includes('gdr015') && ids.includes('gdr016'));
-  assert.deepEqual(membersForPeriod({ start: '2027-01-01', end: '2027-01-15' }, players, earlier, sessions), []);
+  assert.deepEqual(membersForPeriod({ start: '2027-07-01', end: '2027-07-15' }, players, earlier, sessions), []);
 });

@@ -54,16 +54,19 @@ export async function createStore(onChange, onStatus) {
   const base = 'clubs/gdr';
   const sessionCache = new Map();
   let sessionSnapshotVersion = 0;
-  let sessionReady = false, resultReady = false;
-  const ready = () => { if (sessionReady && resultReady) { notify(); report(canWrite ? '공유 기록 연결됨 · 로그인 없이 입력' : '공유 기록 연결됨 · 조회 가능'); } };
+  let sessionReady = false, resultReady = false, skipped = [];
+  const ready = () => { if (sessionReady && resultReady) { notify(); report(skipped.length ? `${skipped.join(' · ')} 대진을 읽지 못했습니다. 새로고침해 최신 화면으로 열어 주세요.` : canWrite ? '공유 기록 연결됨 · 로그인 없이 입력' : '공유 기록 연결됨 · 조회 가능'); } };
   for (const type of ['sessions', 'matchResults']) {
-    fs.onSnapshot(fs.collection(db, `${base}/${type}`), { includeMetadataChanges: true }, async snapshot => {
+    fs.onSnapshot(fs.collection(db, `${base}/${type}`), { includeMetadataChanges: true }, snapshot => readSnapshot(snapshot), error => { canWrite = false; report(error.code === 'permission-denied' ? '공유 기록 접근 권한을 확인해 주세요.' : '공유 기록 연결 실패 · 새로고침해 다시 연결'); });
+    async function readSnapshot(snapshot) {
       if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
       let entries;
       if (type === 'sessions') {
         const version = ++sessionSnapshotVersion;
+        const unreadable = [];
         try {
-          entries = Object.fromEntries(await Promise.all(snapshot.docs.map(async doc => {
+          // One unreadable meeting must not lock every other date.
+          entries = Object.fromEntries((await Promise.all(snapshot.docs.map(async doc => { try {
             const header = doc.data();
             const signature = JSON.stringify(header);
             if (sessionCache.get(doc.id)?.signature === signature) return [doc.id, sessionCache.get(doc.id).session];
@@ -73,24 +76,25 @@ export async function createStore(onChange, onStatus) {
             if (doc.id !== session.date) throw new Error('날짜 불일치');
             sessionCache.set(doc.id, { signature, session });
             return [doc.id, session];
-          })));
-        } catch (error) { if (version !== sessionSnapshotVersion) return; canWrite = false; report(error.code === 'permission-denied' ? '공유 기록 접근 권한을 확인해 주세요.' : '공유 대진표 형식을 확인해 주세요. 기존 기록은 유지됩니다.'); return; }
+          } catch (error) { if (error.code) throw error; unreadable.push(doc.id); return null; } }))).filter(Boolean));
+        } catch (error) { if (version !== sessionSnapshotVersion) return; canWrite = false; report(error.code === 'permission-denied' ? '공유 기록 접근 권한을 확인해 주세요.' : '대진표를 불러오지 못했습니다. 다시 연결하고 있습니다.'); if (error.code !== 'permission-denied') setTimeout(() => { if (version === sessionSnapshotVersion) readSnapshot(snapshot); }, 4000); return; }
         if (version !== sessionSnapshotVersion) return;
         for (const key of sessionCache.keys()) if (!Object.hasOwn(entries, key)) sessionCache.delete(key);
-        state.sessions = entries; sessionReady = true;
+        skipped = unreadable; state.sessions = entries; sessionReady = true; canWrite = true;
       } else { state.results = Object.fromEntries(snapshot.docs.map(doc => [doc.id, doc.data()])); resultReady = true; }
       ready();
-    }, error => { canWrite = false; report(error.code === 'permission-denied' ? '공유 기록 접근 권한을 확인해 주세요.' : '공유 기록 연결 실패 · 새로고침해 다시 연결'); });
+    }
   }
+  const guarded = async action => { try { return await action(); } catch (error) { if (error.code === 'permission-denied') throw new Error('저장이 거부됐습니다. 새로고침 후 다시 시도하고, 계속되면 운영진에게 알려 주세요.'); if (error.code === 'unavailable') throw new Error('인터넷 연결이 불안정합니다. 잠시 후 다시 저장해 주세요.'); throw error; } };
   const requireWrite = () => { if (!canWrite || !navigator.onLine || !sessionReady || !resultReady) throw new Error('공유 기록 연결 상태를 확인해 주세요.'); };
   return {
     get canWrite() { return canWrite && navigator.onLine && sessionReady && resultReady; },
-    async saveSession(s) { requireWrite(); validateSession(s, players.map(p => p.id)); const generation = crypto.randomUUID().replaceAll('-', ''); await fs.runTransaction(db, async tx => {
+    async saveSession(s) { requireWrite(); validateSession(s, players.map(p => p.id)); const generation = crypto.randomUUID().replaceAll('-', ''); await guarded(() => fs.runTransaction(db, async tx => {
       const ref = fs.doc(db, `${base}/sessions/${s.date}`);
       if ((await tx.get(ref)).exists()) throw new Error('이미 저장된 날짜입니다.');
       tx.set(ref, { ...encodeSession(s), generation, createdAt: fs.serverTimestamp() });
       for (const [round, data] of Object.entries(encodeRounds(s))) tx.set(fs.doc(db, `${base}/sessions/${s.date}/rounds/${round}`), data);
-    }); },
+    })); },
     async cancelSession(date, generation, text) {
       requireWrite();
       await fs.runTransaction(db, async tx => {
@@ -112,14 +116,14 @@ export async function createStore(onChange, onStatus) {
         tx.delete(ref);
       });
     },
-    async saveResult(date, id, r, revision, generation) { requireWrite(); if (!validResult(r)) throw new Error('점수를 확인해 주세요.'); await fs.runTransaction(db, async tx => {
+    async saveResult(date, id, r, revision, generation) { requireWrite(); if (!validResult(r)) throw new Error('점수를 확인해 주세요.'); await guarded(() => fs.runTransaction(db, async tx => {
       const session = await tx.get(fs.doc(db, `${base}/sessions/${date}`));
       if (!session.exists() || generationOf(session.data()) !== generation) throw new Error('대진이 변경되었거나 취소됐습니다. 최신 대진을 확인해 주세요.');
       const ref = fs.doc(db, `${base}/matchResults/${date}_${id}`);
       const existing = await tx.get(ref);
       if ((existing.data()?.revision || 0) !== revision) throw new Error('다른 사람이 점수를 변경했습니다. 최신 기록 확인 후 다시 저장해 주세요.');
       tx.set(ref, { date, matchId: id, ...r, ...(generation === 'legacy' ? {} : { generation }), revision: revision + 1, updatedAt: fs.serverTimestamp() });
-    }); },
+    })); },
     async login() {},
     async importBackup() { throw new Error('공유 기록 가져오기는 중복 여부 확인 후 별도로 진행합니다.'); },
   };

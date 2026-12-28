@@ -15,6 +15,8 @@ export function withinPeriod(value, date) {
   if (value === 'all') return true;
   if (/^\d{4}-Q[1-4]$/.test(value)) return quarter(date) === value;
   if (/^\d{4}-H[12]$/.test(value)) return date.slice(0, 4) === value.slice(0, 4) && Math.ceil(Number(date.slice(5, 7)) / 6) === Number(value.at(-1));
+  if (/^\d{4}-S[1-6]$/.test(value)) return date.slice(0, 4) === value.slice(0, 4) && Math.ceil(Number(date.slice(5, 7)) / 2) === Number(value.at(-1));
+  if (/^\d{4}$/.test(value)) return date.slice(0, 4) === value;
   return date === value;
 }
 
@@ -23,7 +25,17 @@ export function periodLabel(value) {
   if (value === 'all') return '전체 누적';
   if (/^\d{4}-Q[1-4]$/.test(value)) return `${value.slice(0, 4)}년 ${value.at(-1)}분기`;
   if (/^\d{4}-H[12]$/.test(value)) return `${value.slice(0, 4)}년 ${value.at(-1) === '1' ? '상반기' : '하반기'}`;
+  if (/^\d{4}-S[1-6]$/.test(value)) { const last = 2 * Number(value.at(-1)); return `${value.slice(0, 4)}년 ${last - 1}~${last}월 시즌`; }
+  if (/^\d{4}$/.test(value)) return `${value}년 전체`;
   return value;
+}
+
+// First day and first day after, for any named period except 'all'.
+export function periodBounds(value) {
+  const year = Number(value.slice(0, 4)), kind = value[5], n = Number(value.at(-1)), size = { Q: 3, H: 6, S: 2 }[kind] || 12;
+  if (value.length === 10) return { start: value, endBefore: new Date(Date.parse(value) + 864e5).toISOString().slice(0, 10) };
+  const month = value.length === 4 ? 0 : (n - 1) * size, iso = m => new Date(Date.UTC(year, m, 1)).toISOString().slice(0, 10);
+  return { start: iso(month), endBefore: iso(month + size) };
 }
 
 export function quarterBounds(value) {

@@ -22,5 +22,6 @@
   {"id":"gdr021","name":"오병건","shortName":"병건","gender":"male"},
   {"id":"gdr022","name":"이가현","shortName":"가현","gender":"male"},
   {"id":"gdr023","name":"이석원","shortName":"석원","gender":"male"},
-  {"id":"gdr024","name":"한영훈","shortName":"영훈","gender":"male"}
+  {"id":"gdr024","name":"한영훈","shortName":"영훈","gender":"male"},
+  {"id":"gdr025","name":"강민승","shortName":"민승","gender":"female"}
 ]

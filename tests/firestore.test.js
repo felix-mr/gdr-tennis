@@ -166,6 +166,11 @@ test('Firestore public entry contract', { skip: !process.env.FIRESTORE_EMULATOR_
       assert.equal((await getDoc(header)).data().generation, recreated.generation);
       await assertSucceeds(cancel(recreated));
     });
+    await t.test('2027 draws need a league line-up and valid call-ups', async () => {
+      const league = { ...session, date: '2027-01-03', participantIds: ids, fixedPlayerIds: ids, generation: 'f'.repeat(32), lockedPairs: [], leagues: { a: ids.slice(0, 7), b: ids.slice(7) }, callups: { [ids[8]]: 'challenge' } };
+      for (const bad of [{ leagues: undefined }, { callups: { [ids[8]]: 'boss' } }, { callups: { gdr040: 'fill' } }, { leagues: { a: ids.slice(0, 7), b: ids.slice(8) } }, { leagues: { a: ids, b: ids.slice(0, 1) } }]) { const value = { ...league, ...bad }; if (value.leagues === undefined) delete value.leagues; await assertFails(save(value)); }
+      await assertSucceeds(save(league));
+    });
     await t.test('largest supported cancellation stays atomic and within rule access limits', async () => {
       const source = await load('2026-11-15');
       for (const matchId of Object.keys(source.matchMap)) await assertSucceeds(setDoc(doc(db, `${base}/matchResults/${source.date}_${matchId}`), { ...result, date: source.date, matchId, generation: source.generation }));
