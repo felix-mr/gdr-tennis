@@ -244,22 +244,17 @@ const h=window.claude?.hot;h?.snapshot?.(()=>n);const start=d=>{if(d&&'a'in d)n=
 <style>
 #talk form{margin-top:20px}#talk label{font-weight:700}#talk textarea{display:block;width:100%;min-height:120px;margin-top:8px;padding:12px 14px;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:0;resize:vertical}#talk textarea:focus{outline:3px solid var(--key);outline-offset:1px}
 #talk .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px}#talk .hp{position:absolute;left:-9999px}#cs{font-weight:700}
-#cl{list-style:none;padding:0;margin:32px 0 0;border-top:3px solid var(--ink)}#cl li{padding:14px 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}#cl time{display:block;font-size:15px;color:var(--soft)}
 </style>
 <section class="band tint" id="talk"><div class="in"><h2>익명으로 의견 남기기</h2>
-<p>이름은 받지도 저장하지도 않습니다. 남긴 글은 이 페이지를 보는 모두에게 보입니다.</p>
+<p>남긴 글은 운영진만 볼 수 있습니다. 이름은 받지도 저장하지도 않아서 운영진도 누가 썼는지 알 수 없습니다.</p>
 <form id="cf"><label for="ct">질문이나 의견</label><textarea id="ct" maxlength="500" required></textarea><input class="hp" id="ch" tabindex="-1" autocomplete="off" aria-hidden="true">
-<div class="row"><button>남기기</button><span id="cn" class="soft">0 / 500</span><span id="cs" role="status"></span></div></form>
-<ul id="cl"></ul></div></section>
+<div class="row"><button>남기기</button><span id="cn" class="soft">0 / 500</span><span id="cs" role="status"></span></div></form></div></section>
 <script>
 {
-const $=i=>document.getElementById(i),say=t=>$('cs').textContent=t,when=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
-const draw=a=>{$('cl').replaceChildren(...(a.length?a.map(c=>{const l=document.createElement('li'),t=document.createElement('time');t.textContent=when(c.created);l.append(t,c.body);return l}):[Object.assign(document.createElement('li'),{textContent:'아직 남긴 의견이 없습니다.'})]))};
-const load=async()=>{try{const r=await fetch('/api/comments');if(!r.ok)throw 0;draw(await r.json())}catch{$('cl').innerHTML='<li>의견을 불러오지 못했습니다. 새로고침해 주세요.</li>'}};
+const $=i=>document.getElementById(i),say=t=>$('cs').textContent=t;
 $('ct').oninput=()=>$('cn').textContent=$('ct').value.length+' / 500';
 $('cf').onsubmit=async e=>{e.preventDefault();const b=$('cf').querySelector('button'),body=$('ct').value.trim();if(!body)return say('내용을 적어 주세요.');b.disabled=true;say('');
-try{const r=await fetch('/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({body,website:$('ch').value})});if(!r.ok)throw new Error(r.status===429?'지금 글이 많이 올라오고 있습니다. 잠시 뒤에 다시 남겨 주세요.':'남기지 못했습니다. 잠시 뒤에 다시 해 주세요.');$('ct').value='';$('cn').textContent='0 / 500';say('남겼습니다. 고맙습니다.');await load()}catch(x){say(x.message==='Failed to fetch'||x.message==='Load failed'?'인터넷 연결을 확인해 주세요.':x.message)}b.disabled=false};
-load();
+try{const r=await fetch('/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({body,website:$('ch').value})});if(!r.ok)throw new Error(r.status===429?'지금 글이 많이 올라오고 있습니다. 잠시 뒤에 다시 남겨 주세요.':'남기지 못했습니다. 잠시 뒤에 다시 해 주세요.');$('ct').value='';$('cn').textContent='0 / 500';say('운영진에게 전달했습니다. 고맙습니다.')}catch(x){say(x.message==='Failed to fetch'||x.message==='Load failed'?'인터넷 연결을 확인해 주세요.':x.message)}b.disabled=false};
 }
 </script>
 </body></html>
