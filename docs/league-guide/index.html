@@ -61,7 +61,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 <section class="band" id="rules"><div class="in"><h2>이것만 알면 됩니다</h2>
 <dl class="key">
 <div><dt>순위</dt><dd>승률로 정합니다<small>경기를 많이 했다고 순위가 올라가지는 않습니다.</small></dd></div>
-<div><dt>승강</dt><dd>2개월마다 2명씩 바뀝니다<small>A 순위표 끝의 2명과 B 순위표 앞의 2명이 자리를 바꿉니다.</small></dd></div>
+<div><dt>승강</dt><dd>2개월마다 2명씩 바뀝니다<small>A 순위표 끝의 2명과 B 순위표 앞의 2명이 자리를 바꿉니다. B에서 A로 옮기려면 9번 중 4번 이상 나와야 합니다.</small></dd></div>
 <div><dt>참석</dt><dd>10번 중 3번 이상 나오면 순위에 들어갑니다<small>1~2월은 모임이 9번이고, 그중 3번이면 됩니다.</small></dd></div>
 <div><dt>인원 콜업</dt><dd>한쪽이 4명이 안 되면 다른 리그에서 채웁니다<ul>
 <li><b>언제</b><span>한쪽에 2~3명만 온 날입니다. 예를 들어 A가 3명, B가 6명이면 B에서 1명이 A로 갑니다.</span></li>
@@ -86,7 +86,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .say{margin-top:12px;font-weight:600}
 </style>
 <section class="band tint" id="season"><div class="in"><h2>2개월마다 2명씩 자리를 바꿉니다</h2>
-<p>2개월이 한 시즌이고, 1년에 6번 바뀝니다. A 순위표 끝의 2명과 B 순위표 앞의 2명이 서로 자리를 바꿉니다. 승률은 시즌마다 새로 시작합니다. 따로 결정전은 하지 않고 시즌 마지막 순위로 정합니다.</p>
+<p>2개월이 한 시즌이고, 1년에 6번 바뀝니다. A 순위표 끝의 2명과 B 순위표 앞의 2명이 서로 자리를 바꿉니다. 몇 번만 나와서 이기고 옮기는 일이 없도록, B에서 A로 옮기는 사람은 9번 중 4번 이상 나와야 합니다. 못 채웠다면 다음 순위가 옮깁니다. 승률은 시즌마다 새로 시작합니다. 따로 결정전은 하지 않고 시즌 마지막 순위로 정합니다.</p>
 <div class="play"><div class="wk" id="wk" role="group" aria-label="보고 싶은 모임 고르기"></div>
 <div class="now"><span>지금 보는 상황</span><strong id="sw">가상 시즌</strong><small id="sn"></small></div>
 <div class="btns"><button id="go">재생</button><button id="rs" class="line2">다른 결과 보기</button></div>
@@ -109,7 +109,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 <ol class="line">
 <li><span>처음 3번 모임까지</span><strong>기준 없음</strong><small>모두 임시 순위로 보여 줍니다.</small></li>
 <li><span>4번째 모임부터</span><strong>30%</strong><small>그때까지 열린 모임의 30%입니다.</small></li>
-<li><span>시즌이 끝날 때</span><strong>30%</strong><small>1~2월은 9번 중 3번. 이때 순위로 승강을 정합니다.</small></li>
+<li><span>시즌이 끝날 때</span><strong>30%</strong><small>1~2월은 9번 중 3번. 이때 순위로 승강을 정하고, B에서 A로 옮기는 사람만 4번 이상 나와야 합니다.</small></li>
 <li><span>1년 전체 순위</span><strong>40%</strong><small>연말에 1년 승률을 볼 때만 씁니다.</small></li>
 </ol>
 <div class="two">
@@ -203,8 +203,8 @@ for(let j=0;j<m;j++){const c=h.map(p=>[p,p.q+Math.random()*.9]).sort((a,b)=>a[1]
 /* 한 시즌을 미리 계산해 두고 막대 10개(모임 9번 + 자리 교체)로 넘겨 본다 */
 const build=()=>{F=[];for(const p of P)Object.assign(p,{g:0,w:0,d:0,at:0,mv:0,out:false});
 P.filter(p=>!p.l).sort((a,b)=>a.r-b.r).forEach((p,i)=>p.r=i);P.filter(p=>p.l).sort((a,b)=>a.r-b.r).forEach((p,i)=>p.r=i);let before=snap().p;
-for(let w=1;w<=W;w++){week();rank(w);F.push({...snap(`시즌 ${season}, ${w}번째 모임 결과`,w<4?'아직 임시 순위입니다. 참석 횟수는 4번째 모임부터 봅니다.':w<W?`${w}번 중 ${Math.ceil(w*.3)}번 이상 나온 사람만 순위에 들어갑니다.`:'마지막 모임입니다. 이 순위로 자리를 바꿉니다.'),pre:before,d:1000});before=F[w-1].p}
-const dn=P.filter(p=>!p.l&&!p.out).sort((a,b)=>b.r-a.r).slice(0,2),up=P.filter(p=>p.l&&!p.out).sort((a,b)=>a.r-b.r).slice(0,2),c=Math.min(dn.length,up.length);dn.length=up.length=c;
+for(let w=1;w<=W;w++){week();rank(w);F.push({...snap(`시즌 ${season}, ${w}번째 모임 결과`,w<4?'아직 임시 순위입니다. 참석 횟수는 4번째 모임부터 봅니다.':w<W?`${w}번 중 ${Math.ceil(w*.3)}번 이상 나온 사람만 순위에 들어갑니다.`:'마지막 모임입니다. 이 순위로 자리를 바꿉니다. A로 옮기려면 4번 이상 나와야 합니다.'),pre:before,d:1000});before=F[w-1].p}
+const dn=P.filter(p=>!p.l&&!p.out).sort((a,b)=>b.r-a.r).slice(0,2),up=P.filter(p=>p.l&&p.at>=4).sort((a,b)=>a.r-b.r).slice(0,2),c=Math.min(dn.length,up.length);dn.length=up.length=c;
 [...dn,...up].forEach(p=>p.mv=1);const pre=snap(),a=dn.map(p=>p.r),b=up.map(p=>p.r);dn.forEach((p,i)=>{p.l=1;p.r=b[i]});up.forEach((p,i)=>{p.l=0;p.r=a[i]});
 F.push({...snap(`시즌 ${season} 끝, 자리 교체`,`A로 이동: ${up.map(p=>p.id).join(', ')}\nB로 이동: ${dn.map(p=>p.id).join(', ')}`),pre:pre.p,d:1800})};
 const show=ps=>{for(const p of ps){const e=$('r'+p.id);e.className='r'+(p.mv?' mv':'')+(p.out?' out':'');e.style.transform=`translate(calc(${p.l*100}% + ${p.l*12}px),${p.r*H}px)`;e.children[2].style.width=p.g?rate(p)*70+'%':0;e.children[1].textContent=p.out?'순위 없음':p.g?p.g+'경기':'경기 없음';e.children[3].textContent=p.g?Math.round(rate(p)*100)+'%':'–'}};

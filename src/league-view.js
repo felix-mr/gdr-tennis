@@ -1,4 +1,4 @@
-import { leagueName, matchKind, LEAGUE_START, seasonOf, SEASON_ATTENDANCE, YEAR_ATTENDANCE, PROVISIONAL_MEETINGS } from './league-policy.js';
+import { leagueName, matchKind, LEAGUE_START, seasonOf, SEASON_ATTENDANCE, PROMOTION_ATTENDANCE, YEAR_ATTENDANCE, PROVISIONAL_MEETINGS } from './league-policy.js';
 import { halfYear } from './periods.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +26,7 @@ export function rateTable(rows, { caption, moves = null, league = null, showLeag
 export function seasonStatus({ meetings, provisional, over }) {
   if (over) return `시즌 종료 · 모임 ${meetings}회`;
   if (!meetings) return '첫 모임 전입니다. 점수를 저장하면 순위가 표시됩니다.';
-  return provisional ? `임시 순위 · 모임 ${meetings}회. ${PROVISIONAL_MEETINGS + 1}번째 모임부터 참석 ${SEASON_ATTENDANCE * 100}%를 적용합니다.` : `모임 ${meetings}회 · 참석 ${SEASON_ATTENDANCE * 100}% 이상만 순위에 포함됩니다.`;
+  return provisional ? `임시 순위 · 모임 ${meetings}회. ${PROVISIONAL_MEETINGS + 1}번째 모임부터 참석 ${SEASON_ATTENDANCE * 100}%를 적용합니다.` : `모임 ${meetings}회 · 참석 ${SEASON_ATTENDANCE * 100}% 이상만 순위에 포함됩니다. B에서 A로 옮기려면 ${PROMOTION_ATTENDANCE * 100}% 이상 나와야 합니다.`;
 }
 export const RATE_RULE = '승률 = (승 + 무 × 0.5) ÷ 순위 반영 경기. 같으면 경기당 득실차로 정합니다. 콜업된 본인 경기와 3:1 혼합 경기는 순위에서 빠집니다.';
 export const YEAR_RULE = `연간 순위는 참석 ${YEAR_ATTENDANCE * 100}% 이상만 포함됩니다.`;
