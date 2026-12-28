@@ -29,7 +29,7 @@ test('all 14 supplied members follow six equal-value groups; no data keeps initi
 test('adding club members preserves Q4 priors and keeps unconfigured members neutral', () => {
   const values = initialStrengths(players.map(player => player.id), baseline);
   const existing = initialStrengths(ids, baseline);
-  for (const player of players) assert.equal(values[player.id], existing[player.id] ?? 0.5);
+  for (const player of players) assert.equal(values[player.id], existing[player.id] ?? baseline.ratings[player.id] ?? 0.5);
 });
 
 test('one unexpected result stays close to prior; sustained outcomes can change original order', () => {

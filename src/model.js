@@ -30,7 +30,7 @@ export const isOfficialMeeting = meeting => clubMemberCount(meeting) >= 4;
 export function recordsFrom(state, { includeUnofficial = false } = {}) {
   return Object.values(state.sessions).filter(session => includeUnofficial || isOfficialMeeting(session)).flatMap(session => Object.entries(session.matchMap).flatMap(([id, match]) => {
     const result = resultFor(state, session, id);
-    return validResult(result) ? [{ ...match, ...result, date: session.date, fixedPlayerIds: session.fixedPlayerIds, guests: session.guests || {} }] : [];
+    return validResult(result) ? [{ ...match, ...result, date: session.date, fixedPlayerIds: session.fixedPlayerIds, guests: session.guests || {}, ...(session.leagues ? { leagues: session.leagues, callups: session.callups || {} } : {}) }] : [];
   }));
 }
 export function ranking(records, players) {
@@ -80,9 +80,13 @@ export function validateSession(s, knownIds) {
   }
   if (s.strengths && (typeof s.strengths !== 'object' || s.participantIds.some(id => !Number.isFinite(s.strengths[id]) || s.strengths[id] < 0 || s.strengths[id] > 1))) throw new Error('전력값은 0~1 숫자여야 합니다.');
   if (s.balance && ['averageGap', 'maxGap'].some(key => !Number.isFinite(s.balance[key]) || s.balance[key] < 0 || s.balance[key] > 2)) throw new Error('팀 전력 차이 형식이 올바르지 않습니다.');
+  if (s.leagues !== undefined || s.callups !== undefined) {
+    const { a, b } = s.leagues || {};
+    if (!Array.isArray(a) || !Array.isArray(b) || new Set([...a, ...b]).size !== a.length + b.length || [...a, ...b].some(id => !knownIds.includes(id)) || s.fixedPlayerIds.some(id => !a.includes(id) && !b.includes(id))) throw new Error('A/B 리그 명단을 확인해 주세요.');
+    if (Object.entries(s.callups || {}).some(([id, kind]) => !s.fixedPlayerIds.includes(id) || !['fill', 'challenge'].includes(kind) || (kind === 'challenge' && !b.includes(id)))) throw new Error('콜업 명단을 확인해 주세요.');
+  }
   return s;
 }
-
 
 export function nextSunday(date) {
   const day = new Date(`${date}T00:00:00Z`);

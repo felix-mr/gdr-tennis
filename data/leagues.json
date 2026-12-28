@@ -1,0 +1,9 @@
+{
+  "seasons": {
+    "2027-S1": {
+      "a": ["gdr002", "gdr007", "gdr001", "gdr014", "gdr004", "gdr003", "gdr005", "gdr018"],
+      "b": ["gdr009", "gdr013", "gdr006", "gdr012", "gdr008", "gdr011", "gdr010", "gdr025"]
+    }
+  },
+  "changes": []
+}

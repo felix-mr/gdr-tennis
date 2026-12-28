@@ -59,7 +59,7 @@ export function validateManualSchedule(session, names = {}) {
   const split = (session.lockedPairs || []).filter(pair => pairBreaks(session, pair));
   if (split.length) issues.push(`고정 페어를 함께 배치해 주세요: ${split.map(pair => pair.map(label).join(' · ')).join(' / ')}`);
   if (issues.length) throw new Error(issues.join('\n'));
-  validateSession(session, session.fixedPlayerIds);
+  validateSession(session, [...new Set([...session.fixedPlayerIds, ...(session.leagues ? [...session.leagues.a, ...session.leagues.b] : [])])]);
   return session;
 }
 

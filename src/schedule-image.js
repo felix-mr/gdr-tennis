@@ -1,5 +1,7 @@
 import { resultFor } from './session-lifecycle.js';
 import { validResult } from './model.js';
+import { matchKind } from './league-policy.js';
+import { callupText } from './league-view.js';
 import { sessionNames } from './guests.js';
 
 const ROUNDS_PER_IMAGE = 8;
@@ -22,14 +24,14 @@ export function scheduleImagePages(session, names, results = {}, saved = false) 
       rests: members.filter(member => !active.has(member.id)).map(member => member.name),
       matches: matches.map(([id, match]) => {
         const result = resultFor({ results }, session, id);
-        return { id, court: match.court, teamA: match.teamA.map(id => names[id]), teamB: match.teamB.map(id => names[id]), score: saved && validResult(result) ? [result.scoreA, result.scoreB] : null };
+        return { id, court: match.court, kind: matchKind(match, session)?.label || '', teamA: match.teamA.map(id => names[id]), teamB: match.teamB.map(id => names[id]), score: saved && validResult(result) ? [result.scoreA, result.scoreB] : null };
       }),
     };
   });
   const pageCount = Math.ceil(rounds.length / ROUNDS_PER_IMAGE);
   return Array.from({ length: pageCount }, (_, index) => ({
     date: session.date, saved, start: session.startTime, end: session.endTime || rounds.at(-1).end,
-    matchCount: entries.length, members, page: index + 1, pageCount,
+    matchCount: entries.length, members, callups: callupText(session, names), page: index + 1, pageCount,
     rounds: rounds.slice(index * ROUNDS_PER_IMAGE, (index + 1) * ROUNDS_PER_IMAGE),
     filename: `GDR-${session.date}${pageCount > 1 ? `-${index + 1}` : ''}.png`,
   }));
@@ -62,6 +64,7 @@ export async function renderScheduleImage(page) {
   text(ctx, `${page.start}–${page.end}  ·  ${page.members.length}명  ·  ${page.matchCount}경기`, margin, 179, 25, '#d8e4d7');
   box(ctx, 878, 36, 154, 46, COLORS.lime, null, 23);
   text(ctx, page.saved ? '확정된 대진' : '미확정 대진', 955, 67, 20, COLORS.green, 700, 'center');
+  if (page.callups) text(ctx, page.callups, margin, 212, 22, COLORS.lime, 600, 'left', width - margin * 2 - 90);
   if (page.pageCount > 1) text(ctx, `${page.page} / ${page.pageCount}`, 1032, 178, 24, '#d8e4d7', 500, 'right');
 
   page.rounds.forEach((round, index) => {
@@ -73,6 +76,7 @@ export async function renderScheduleImage(page) {
       const match = round.matches.find(match => match.court === court);
       box(ctx, x, cardY, cardWidth, 146, match ? '#ffffff' : '#eef1e6', COLORS.line);
       text(ctx, court === 1 ? '안쪽 코트' : '바깥쪽 코트', x + 22, cardY + 35, 22, COLORS.green, 700);
+      if (match?.kind) text(ctx, match.kind, x + cardWidth - 22, cardY + 35, 20, COLORS.muted, 600, 'right');
       if (!match) { text(ctx, '휴식', x + cardWidth / 2, cardY + 98, 27, COLORS.muted, 500, 'center'); continue; }
       text(ctx, match.teamA.join(' · '), x + 22, cardY + 86, 27, COLORS.text, 700, 'left', 196);
       text(ctx, 'VS', x + cardWidth / 2, cardY + 85, 16, COLORS.muted, 500, 'center');
